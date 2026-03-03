@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Create User</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        margin: 40px;
+        max-width: 600px;
+      }
+
+      .form-group {
+        margin-bottom: 18px;
+      }
+
+      label {
+        font-weight: bold;
+      }
+
+      input {
+        display: block;
+        margin-top: 6px;
+        padding: 8px;
+        width: 300px;
+        border: 1px solid #ccc;
+        border-radius: 4px;
+        font-size: 1rem;
+      }
+
+      input.error-field {
+        border-color: #d9534f;
+        background: #f9d6d5;
+      }
+
+      .error-message {
+        margin-top: 4px;
+        color: #d9534f;
+        font-size: 0.9rem;
+        background: #f9d6d5;
+        padding: 6px;
+        border-radius: 4px;
+        display: none;
+      }
+
+      .success-box {
+        margin-top: 20px;
+        padding: 12px;
+        border-radius: 4px;
+        background: #dff0d8;
+        color: #3c763d;
+        white-space: pre-wrap;
+        font-family: monospace;
+        display: none;
+      }
+
+      .error-summary {
+        margin-top: 20px;
+        padding: 12px;
+        border-radius: 4px;
+        background: #f2dede;
+        color: #a94442;
+        display: none;
+      }
+
+      button {
+        padding: 10px 20px;
+        background: #0275d8;
+        border: none;
+        color: white;
+        font-size: 1rem;
+        border-radius: 4px;
+        cursor: pointer;
+      }
+
+      button:hover {
+        background: #025aa5;
+      }
+    </style>
+  </head>
+
+  <body>
+    <h1>Create User</h1>
+
+    <form id="userForm">
+      <div class="form-group">
+        <label for="name">Name</label>
+        <input id="name" />
+        <div id="err-name" class="error-message"></div>
+      </div>
+
+      <div class="form-group">
+        <label for="email">Email</label>
+        <input id="email" />
+        <div id="err-email" class="error-message"></div>
+      </div>
+
+      <div class="form-group">
+        <label for="age">Age</label>
+        <input id="age" type="number" />
+        <div id="err-age" class="error-message"></div>
+      </div>
+
+      <button type="submit">Submit</button>
+    </form>
+
+    <div id="errorSummary" class="error-summary"></div>
+    <div id="successBox" class="success-box"></div>
+
+    <script>
+      const form = document.getElementById("userForm");
+
+      const fields = {
+        name: document.getElementById("name"),
+        email: document.getElementById("email"),
+        age: document.getElementById("age"),
+      };
+
+      const errorBoxes = {
+        name: document.getElementById("err-name"),
+        email: document.getElementById("err-email"),
+        age: document.getElementById("err-age"),
+      };
+
+      const errorSummary = document.getElementById("errorSummary");
+      const successBox = document.getElementById("successBox");
+
+      function clearErrors() {
+        errorSummary.style.display = "none";
+        errorSummary.textContent = "";
+
+        Object.keys(fields).forEach((k) => {
+          fields[k].classList.remove("error-field");
+          errorBoxes[k].style.display = "none";
+          errorBoxes[k].textContent = "";
+        });
+      }
+
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        clearErrors();
+        successBox.style.display = "none";
+        successBox.textContent = "";
+
+        const payload = {
+          name: fields.name.value,
+          email: fields.email.value,
+          age: Number(fields.age.value),
+        };
+
+        const res = await fetch("/api/users", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+
+        const data = await res.json();
+
+        // --- VALIDATION FAILED ---
+        if (
+          data.message === "Validation failed" &&
+          Array.isArray(data.errors)
+        ) {
+          errorSummary.style.display = "block";
+          errorSummary.textContent = "Please correct the highlighted fields.";
+
+          data.errors.forEach((err) => {
+            const field = err.path;
+            if (errorBoxes[field]) {
+              errorBoxes[field].style.display = "block";
+              errorBoxes[field].textContent = err.message;
+              fields[field].classList.add("error-field");
+            }
+          });
+
+          return;
+        }
+
+        // --- SUCCESS ---
+        successBox.style.display = "block";
+        successBox.textContent = JSON.stringify(data, null, 2);
+      });
+    </script>
+  </body>
+</html>
